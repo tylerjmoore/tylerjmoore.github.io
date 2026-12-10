@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nebraska Senate Election Results by County</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-top">
+        <span class="eyebrow">Nebraska • 93 Counties</span>
+        <a class="csv-link" href="data.csv" download="nebraska-senate-election-results.csv">
+          Download CSV
+        </a>
+      </div>
+      <h1>Nebraska Senate Election Results by County</h1>
+      <p class="subtitle">
+        County-level comparison of Pete Ricketts's vote share in the last U.S. Senate election against
+        Trump-era Republican Senate and Presidential averages, including
+        <code>gop_shift_senate</code>.
+      </p>
+    </header>
+
+    <section class="summary-grid" aria-label="Dataset summary">
+      <div class="stat-card">
+        <span class="stat-label">Counties Shown</span>
+        <strong class="stat-value" id="stat-count">93 / 93</strong>
+        <span class="stat-note" id="stat-count-note">All Nebraska counties</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Unweighted Mean Shift</span>
+        <strong class="stat-value" id="stat-mean">—</strong>
+        <span class="stat-note">Ricketts vs. Avg. GOP Senate</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Largest Negative Shift</span>
+        <strong class="stat-value" id="stat-min">—</strong>
+        <span class="stat-note" id="stat-min-county">—</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Highest Shift</span>
+        <strong class="stat-value" id="stat-max">—</strong>
+        <span class="stat-note" id="stat-max-county">—</span>
+      </div>
+    </section>
+
+    <section class="controls-bar" aria-label="Search and filter counties">
+      <div class="search-wrap">
+        <label class="sr-only" for="county-search">Search Nebraska counties</label>
+        <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.75" />
+          <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+        </svg>
+        <input
+          id="county-search"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Search for a county (e.g., Sarpy, Lancaster, Douglas)..."
+        />
+        <button id="clear-search" class="clear-btn" type="button" aria-label="Clear search" hidden>
+          ×
+        </button>
+        <kbd class="shortcut-hint" aria-hidden="true">/</kbd>
+      </div>
+
+      <div class="filter-group" role="group" aria-label="Filter by Senate shift">
+        <button class="filter-chip is-active" type="button" data-filter="all">All (93)</button>
+        <button class="filter-chip" type="button" data-filter="deep-neg">≤ -10 pts</button>
+        <button class="filter-chip" type="button" data-filter="mid-neg">-10 to -5 pts</button>
+        <button class="filter-chip" type="button" data-filter="mild">&gt; -5 pts</button>
+      </div>
+    </section>
+
+    <section id="spotlight" class="spotlight" aria-live="polite" hidden></section>
+
+    <main class="table-card">
+      <div class="table-toolbar">
+        <p class="table-hint" id="table-status">
+          Showing 93 counties. Click any column header to sort, or click a row for county details.
+        </p>
+      </div>
+
+      <div class="table-scroll">
+        <table id="results-table">
+          <thead>
+            <tr>
+              <th scope="col" class="sticky-col" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="name">
+                  County <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" class="num-col" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="percent_ricketts">
+                  Ricketts % <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" class="num-col" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="avg_pct_gop_senate">
+                  Avg. GOP Senate % <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" class="num-col" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="avg_pct_gop_presidential">
+                  Avg. GOP Pres. % <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" class="num-col shift-col" aria-sort="ascending">
+                <button type="button" class="sort-btn" data-sort="gop_shift_senate">
+                  Senate Shift (pts) <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" class="num-col" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="gop_gap_presidential">
+                  Gap vs. Pres. (pts) <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <p>No Nebraska counties match "<span id="empty-query"></span>".</p>
+        <button id="reset-filters" type="button" class="reset-btn">Reset search &amp; filters</button>
+      </div>
+    </main>
+
+    <footer class="methodology">
+      <h2>Notes &amp; Column Definitions</h2>
+      <ul>
+        <li>
+          <strong>Ricketts %</strong> (<code>percent_ricketts</code>): Pete Ricketts's percentage of the vote in the last U.S. Senate election.
+        </li>
+        <li>
+          <strong>Avg. GOP Senate %</strong> (<code>avg_pct_gop_senate</code>) &amp;
+          <strong>Avg. GOP Pres. %</strong> (<code>avg_pct_gop_presidential</code>): Average Republican vote share in the county during the Trump era.
+        </li>
+        <li>
+          <strong>Senate Shift</strong> (<code>gop_shift_senate</code>): <code>percent_ricketts - avg_pct_gop_senate</code>, in percentage points. Negative values indicate Ricketts trailed the Trump-era GOP Senate county average.
+        </li>
+        <li>
+          <strong>Gap vs. Pres.</strong>: Derived as <code>percent_ricketts - avg_pct_gop_presidential</code>, in percentage points. Summary shift averages are unweighted across displayed counties.
+        </li>
+      </ul>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
